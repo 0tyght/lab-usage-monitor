@@ -1,5 +1,6 @@
-FROM php:8.2-apache
+FROM php:8.2-apache@sha256:b984866993ba8189f1df9f4fc4a09be9ad7603fd27b20e42a693c830f751f98d
 WORKDIR /var/www/html
+COPY assets ./assets
 COPY assets ./public/assets
 COPY public/index.php ./public/index.php
 COPY index.php config.php ./
