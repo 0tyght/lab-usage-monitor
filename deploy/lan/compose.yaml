@@ -1,0 +1,37 @@
+name: lums-production
+services:
+  app:
+    image: lums-app:${LUMS_RELEASE:?set revision}
+    ports:
+      - "${LUMS_BIND:?set private IPv4}:8086:443"
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: "https://${LUMS_BIND}:8086"
+      APP_TIMEZONE: Asia/Bangkok
+      LUMS_DB_DSN: sqlite:/var/www/html/storage/lums.sqlite
+      LUMS_SESSION_PATH: /var/www/html/storage/sessions
+      LUMS_SECURE_COOKIES: "true"
+      LUMS_SESSION_NAME: lums_campus
+    volumes:
+      - lums_storage:/var/www/html/storage
+      - /srv/lums/config/tls:/run/lums-tls:ro
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.5
+    pids_limit: 160
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/?health=1') === false ? 1 : 0);"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 15s
+volumes:
+  lums_storage:
+    name: lums-production_lums_storage
