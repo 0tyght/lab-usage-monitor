@@ -10,6 +10,8 @@ const base = 'https://'+ip+':8086';
 const key = createHash('sha256').update(cert.publicKey.export({type:'spki',format:'der'})).digest('base64');
 const old = 'https://0tyght.github.io/lab-usage-monitor/';
 const forwarded = process.argv.includes('--old-qr');
+const localStyle = process.argv.includes('--preview-css');
+if (localStyle)console.log('PREVIEW: replacing only app.css in this browser');
 // Only the two link locators enter memory. No database copy on Windows disk.
 const php = `<?php
 foreach(['','-wal','-shm'] as $s)if(is_file('/source/lums.sqlite'.$s))copy('/source/lums.sqlite'.$s,'/tmp/qa'.$s);
@@ -20,6 +22,7 @@ const tokens = JSON.parse(execFileSync('docker',['run','--rm','-i','--network','
   '--mount','type=volume,source=lums-online_online_storage,target=/source,readonly','--entrypoint','php','lums-app:online'],
   {input:php,windowsHide:true,encoding:'utf8'}));
 async function run(){
+  const overflows=[];
   const browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-certificate-errors-spki-list='+key]});
   try {
     for(const [width,height] of [[390,844],[768,1024],[1440,900]]){
@@ -45,6 +48,9 @@ async function run(){
       page.on('pageerror',e=>failures.push(e.name));
       await page.route('**/*',route=>{
         const dest=new URL(route.request().url());
+        if(localStyle && dest.origin===base && dest.pathname==='/assets/app.css'){
+          return route.fulfill({contentType:'text/css',body:readFileSync('assets/app.css')});
+        }
         if(dest.origin===base)return route.continue();
         return route.abort();
       });
@@ -59,13 +65,14 @@ async function run(){
         await page.evaluate(()=>document.fonts.ready);
         const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
         console.log(width,label,'rendered','horizontal overflow',overflow);
-        assert.ok(overflow<=1);
-        if(label==='login')await page.screenshot({path:'storage/lan-login-'+width+'.png'});
+        if(overflow>1)overflows.push({width,label,overflow});
+        if(label==='login')await page.screenshot({path:'storage/'+(localStyle?'preview':'lan')+'-login-'+width+'.png'});
       }
       assert.equal(failures.length,0);
       await page.close();
     }
-    console.log(forwarded?'Legacy gateway PASS':'LAN browser PASS');
+    assert.deepEqual(overflows,[]);
+    console.log(localStyle?'Local CSS preview PASS':forwarded?'Legacy gateway PASS':'LAN browser PASS');
   } finally {await browser.close();}
 }
 run().catch(err=>{console.error(err.name,err.message.replace(/[a-f0-9]{32}/gi,'[redacted]').slice(0,180));process.exitCode=1});

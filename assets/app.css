@@ -432,13 +432,17 @@ body.term-dialog-open { overflow: hidden; }
   .scanner-panel .section-heading, .scanner-panel .scanner-frame, .scanner-panel .helper-text { grid-column: 1 / -1; }
 }
 
-@media (max-width: 640px) {
-  body { font-size: 14px; }
-  .button, input, select, textarea { min-height: 44px; }
+/* Each login column needs at least 420px. Collapse before the grid overflows. */
+@media (max-width: 840px) {
   .auth-shell { display: block; }
   .auth-brand { display: none; }
   .auth-panel { min-height: 100vh; padding: 28px 20px; }
   .mobile-brand { display: flex; }
+}
+
+@media (max-width: 640px) {
+  body { font-size: 14px; }
+  .button, input, select, textarea { min-height: 44px; }
   .demo-note { flex-direction: column; gap: 2px; }
   .topbar { height: 60px; padding-inline: 12px; }
   .topbar-context span { display: none; }
